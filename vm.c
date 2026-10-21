@@ -15,8 +15,8 @@ typedef enum {
 
 typedef enum {
   OPC_NO_OP, /* No operation */
-  OPC_STACK_PUSH, /* Push value into the stack */
-  OPC_STACK_POP, /* Pop last value from the top of the stack */
+  OPC_STK_PSH, /* Push value into the stack */
+  OPC_STK_POP, /* Pop last value from the top of the stack */
   OPC_STK_PK, /* Peek the stack */
   OPC_ADD_RI, /* Add immediate value to the register value */
   OPC_ADD_RR, /* Add value from one register to value from another register */
