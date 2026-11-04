@@ -1,5 +1,8 @@
 #include <stdio.h>
 #include <stdlib.h>
+#include <stdint.h>
+#include <stdbool.h>
+#include <string.h>
 
 typedef enum {
   R_ACCU, /* Accumulator */
@@ -30,38 +33,77 @@ typedef enum {
   OPC_JMP_EQ, /* Jump if equals */
 } OPCODE;
 
-typedef enum {
-  F_ZERO = (1 << 0), /* Zero flag */
-  F_CARY = (1 << 1), /* Carry flag */
-  F_EROR = (1 << 2), /* Error flag */
-} FLAGS;
+typedef struct code {
+	OPCODE opcode;
+	void* data;
+} code_t;
 
-typedef char word_t;
-typedef short int dword_t;
-typedef int qword_t;
+uint32_t registers[10];
 
-typedef enum {
-  WORD_MAXLEN = sizeof(word_t),
-  DWORD_MAXLEN = sizeof(dword_t),
-  QWORD_MAXLEN = sizeof(qword_t)
-} DTYPES_LEN;
+typedef struct stack {
+	uint32_t data;
+} stack_t;
 
-typedef union data_blk {
-  word_t sw;
-  dword_t dw;
-  qword_t qw;
-} data_blk_t;
+stack_t stack[512];
+size_t stack_size = sizeof(stack) / sizeof(stack[0]);
 
-typedef struct stack_node {
-  int some_data;
-  struct stack_node* next;
-} stack_node_t;
+void stack_push(stack_t stack[], size_t stack_length, uint32_t data) {
+	uint32_t stack_pointer = registers[R_SPTR];
 
-stack_node_t* stack_push(stack_node_t* top, int some_data);
-int stack_pop(stack_node_t* top);
-int stack_peek(stack_node_t* top);
+	if(stack_pointer < stack_length-2 && stack_pointer > -1) {
+		stack[++stack_pointer].data = data;
+	}
+
+	registers[R_IPTR]++;
+} 
+
+void stack_pop(stack_t stack[], size_t stack_length) {
+	uint32_t stack_pointer = registers[R_SPTR];
+
+	if(stack_pointer < stack_length-2 && stack_pointer > -1) {
+		registers[R_ACCU] = stack[stack_pointer].data;
+		memset(&stack[stack_pointer], 0, sizeof(stack_t));
+	}
+
+	registers[R_IPTR]++;
+}
+
+void decode_execute(code_t loc) {
+	switch(loc.opcode) {
+		case OPC_NO_OP:
+			puts("NOP");
+			// ip++
+			break;
+		case OPC_STK_PSH:
+			if(loc.data) {
+				uint32_t value = *(uint32_t*) loc.data;
+				stack_push(stack, stack_size, value);
+				puts("PUSH");
+			}
+			else {
+				puts("Zesranie");
+			}
+			
+		default:
+			break;
+	}
+}
 
 int main(int argc, char** argv) {
+	code_t programme[] = {
+		{ OPC_NO_OP, NULL },
+		{ OPC_NO_OP, NULL },
+		{ OPC_STK_PSH, (void*) 10 },
+	};
+
+	size_t programme_length = sizeof(programme) / sizeof(programme[0]);
+
+	for(int i = 0; i < programme_length; i++) {
+		decode_execute(programme[i]);
+	}
+
+
+	
   return 0;
 }
 
