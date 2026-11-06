@@ -6,29 +6,77 @@
 
 #include "vm.h"
 
+/*
 static stack_t stack[STACK_SIZE];
 static mem_t memory[MEMORY_SIZE];
 static reg_t registers[REG_NUM];
+*/
+
+stack_t stack[STACK_SIZE];
+mem_t memory[MEMORY_SIZE];
+reg_t registers[REG_NUM];
+
+int main(int argc, char** argv) {
+	for(int i = 0; i < REG_NUM; i++) {
+		registers[i] = EMPTY_VALUE;
+	}
+
+	for(int i = 0; i < STACK_SIZE; i++) {
+		stack[i] = EMPTY_VALUE;
+	}
+
+	for(int i = 0; i < MEMORY_SIZE; i++) {
+		memory[i] = EMPTY_VALUE;
+	}
+
+
+	#if defined(__has_include) && __has_include("asm.h")
+		#warning "[+] Znaleziono zewnętrzny plik z kodem maszyny."
+		#include "asm.h"
+	#else
+		#warning "[!] Nie znaleziono pliku z kodem maszyny."
+		#ifndef __ASM__
+		#define __ASM__
+
+		code_t code[] = {
+			{ OPC_CALL, { OPC_MODE_I, .opcode_args.i={ .imm=START_ADDR } } },
+			{ OPC_MOV, { OPC_MODE_R2R, .opcode_args.r2r={ .reg_src=R_STAK, .reg_dst=R_BASE } } },
+			{ OPC_PUSH, { OPC_MODE_I2R, .opcode_args.i2r={ .imm_val=1, .reg_dst=R_STAK } } },
+			{ OPC_PUSH, { OPC_MODE_I2R, .opcode_args.i2r={ .imm_val=2, .reg_dst=R_STAK } } },
+			{ OPC_PUSH, { OPC_MODE_R, .opcode_args.r={ .reg=R_ACCU } } },
+			{ OPC_POP, { OPC_MODE_R, .opcode_args.r={ .reg=R_ACCU } } },
+			{ OPC_POP, { OPC_MODE_R, .opcode_args.r={ .reg=R_ACCU } } },
+			{ OPC_POP, { OPC_MODE_R, .opcode_args.r={ .reg=R_ACCU } } },
+			{ OPC_POP, { OPC_MODE_R, .opcode_args.r={ .reg=R_ACCU } } },
+			{ OPC_POP, { OPC_MODE_R, .opcode_args.r={ .reg=R_ACCU } } },
+			{ OPC_POP, { OPC_MODE_R, .opcode_args.r={ .reg=R_BASE } } },
+		};
+
+		#endif
+	#endif
+		
+	while(registers[R_INST] <= ARRLEN(code)) {
+		print_vm_info(ARRLEN(code));
+		decode_opcode(code[registers[R_INST]]);
+		getchar();
+	} 
+
+	print_vm_info(ARRLEN(code));
+
+  return 0;
+}
 
 void print_stack() {
-	int i;
+	for(int i = 0; i < 10; i++) {
+		if(i == 0)
+			printf("%s", "stack: [ ");
+		if(stack[i] == EMPTY_VALUE)
+			printf("%s ", "E");
+		else
+			printf("%d ", stack[i]);
 
-	printf("%s", "| ");
-	for(i = 0; i < STACK_SIZE-1 && i < PRINT_LIMIT; i++) {
-		if(stack[i] != EMPTY_VALUE) {
-			printf(" %4d | ", i+1);
-		}
-		else {
-			puts("");
-			break;
-		}
-	}	
-
-	printf("%s", "| ");
-	for(i = 0; i < STACK_SIZE-1 && i < PRINT_LIMIT; i++) {
-			printf(" %4d | ", (int32_t) stack[i]);
-	}	
-	puts("");
+	}
+	printf("%s\n", "]");
 }
 
 void print_memory() {
@@ -55,33 +103,30 @@ void print_memory() {
 	}	
 }
 
-void print_vm_info() {
+void print_vm_info(size_t code_len) {
 	puts("");
 	puts("[>] VM state");
+	printf("- LOC: %#x\n", code_len); 
 	puts("[+] Registers:");
 
-	if(registers[R_STAK] != EMPTY_VALUE) {
-		printf("- Stack pointer: %#x\n", registers[R_STAK]);
-	}
-	else {
-		printf("- Stack pointer: %#x (NO_VALUE)\n", registers[R_STAK]);
-	}
 	printf("- Base pointer: %#x\n", registers[R_BASE]);
+	printf("- Stack pointer: %#x\n", registers[R_STAK]);
+	print_stack();
+
 	printf("- Instruction pointer: %#x\n", registers[R_INST]);
 	printf("- Accumulator: %#x\n", registers[R_ACCU]);
-	puts("[+] Memory:");
-	printf("- Memory size: %u\n", MEMORY_SIZE);
-	printf("[+] Stack (first %u units):\n", PRINT_LIMIT);
-	print_stack();
-	printf("[+] Memory (first %u units):\n", PRINT_LIMIT);
-	print_memory();
-	puts("");
+	
 }
 
 void decode_opcode(code_t loc) {
 	registers[R_INST]++;
 
 	opcode_info_t opcode_info = loc.opcode_info;
+
+	if(registers[R_INST] == EMPTY_VALUE) {
+		puts("KONIEC PROGRAMU");
+		exit(0);
+	}
 
 	switch(loc.opcode) {
 		case OPC_NOP:
@@ -105,9 +150,16 @@ void decode_opcode(code_t loc) {
 		case OPC_CALL:
 			call(opcode_info);
 			break;
+		case OPC_JMP:
+			jmp(opcode_info);
+			break;
 		case OPC_PRT_OUT:
 			break;
+		case OPC_RET:
+			ret(opcode_info);
+			break;	
 		default:
+			abort();
 			break;
 	}
 }
@@ -139,6 +191,7 @@ void push(opcode_info_t opcode_info) {
 			push_m(mem, addr_mode, oft);
 			break;
 		default:
+			abort();
 			break;
 	}
 }
@@ -174,6 +227,7 @@ void add(opcode_info_t opcode_info) {
 			add_mr(mem_src, reg_dst, addr_mode, oft);
 			break;
 		default:
+			abort();
 			break;
 	}
 }
@@ -209,6 +263,7 @@ void sub(opcode_info_t opcode_info) {
 			sub_mr(mem_src, reg_dst, addr_mode, oft);
 			break;
 		default:
+			abort();
 			break;
 	}
 }
@@ -244,12 +299,14 @@ void mov(opcode_info_t opcode_info) {
 			mov_mr(mem_src, reg_dst, addr_mode, oft);
 			break;
 		default:
+			abort();
 			break;
 	}
 }
 
 void push_i(uint32_t imm, ADDR_MODE addr_mode, addr_offset_t oft) {
 	if(!stack_full()) {	
+		// stack[registers[R_STAK]++] = imm;
 		stack[++registers[R_STAK]] = imm;
 	}
 }
@@ -264,6 +321,7 @@ void push_m(uint32_t mem_addr, ADDR_MODE addr_mode, addr_offset_t oft) {
 
 void push_r(REGISTER reg, ADDR_MODE addr_mode, addr_offset_t oft) {
 	if(reg != R_STAK) {
+		//stack[++registers[R_STAK]] = registers[reg];
 		stack[++registers[R_STAK]] = registers[reg];
 	}
 }
@@ -281,8 +339,7 @@ void pop_m(uint32_t mem_addr, ADDR_MODE addr_mode, addr_offset_t oft) {
 
 void pop_r(REGISTER reg, ADDR_MODE addr_mode, addr_offset_t oft) {
 	if(reg != R_STAK && !stack_empty()) {
-		// stack[registers[R_STAK]--] = registers[reg];
-		stack[registers[R_STAK]] = registers[reg];
+		registers[reg] = stack[registers[R_STAK]];
 		stack[registers[R_STAK]] = EMPTY_VALUE;
 		registers[R_STAK]--;
 	}
@@ -308,6 +365,7 @@ void pop(opcode_info_t opcode_info) {
 			pop_m(mem, addr_mode, oft);
 			break;
 		default:
+			abort();
 			break;
 	}
 }
@@ -332,6 +390,7 @@ void peek(opcode_info_t opcode_info) {
 			peek_r(mem, addr_mode, oft);
 			break;
 		default:
+			abort();
 			break;
 	}
 }
@@ -341,44 +400,47 @@ void nop(opcode_info_t opcode_info) {
 		case OPC_MODE_NA:
 			break;
 		default:
+			abort();
 			break;
 	}
 }
 
 void add_rr(REGISTER reg_src, REGISTER reg_dst, ADDR_MODE addr_mode, addr_offset_t oft) {
 	switch(addr_mode) {
-		case ADDRTYPE_INDIR_SRC:
+		case ADDRMODE_INDIR_SRC:
 			if(oft.offset_src)
 				registers[reg_dst] += registers[ registers[reg_src]+oft.offset_src ];
 			else
 				registers[reg_dst] += registers[ registers[reg_src] ];
 			break;
-		case ADDRTYPE_INDIR_DST:
+		case ADDRMODE_INDIR_DST:
 			if(oft.offset_dst)
 				registers[ registers[reg_dst]+oft.offset_dst ] += registers[reg_src];
 			else
 				registers[ registers[reg_dst] ] += registers[reg_src];
 			break;
-		case ADDRTYPE_DEFAULT:
+		case ADDRMODE_DEFAULT:
 			registers[reg_dst] += registers[reg_src];
 			break;
 		default:
+			abort();
 			break;
 	}
 }
 
 void add_ir(uint32_t imm_val, REGISTER reg_dst, ADDR_MODE addr_mode, addr_offset_t oft) {
 	switch(addr_mode) {
-		case ADDRTYPE_INDIR:
+		case ADDRMODE_INDIR:
 			if(oft.offset)
 				registers[ registers[reg_dst]+oft.offset ] += imm_val;
 			else
 				registers[ registers[reg_dst] ] += imm_val;
 			break;
-		case ADDRTYPE_DEFAULT:
+		case ADDRMODE_DEFAULT:
 			registers[reg_dst] += imm_val;
 			break;
 		default:
+			abort();
 			break;
 	}
 }
@@ -386,96 +448,100 @@ void add_ir(uint32_t imm_val, REGISTER reg_dst, ADDR_MODE addr_mode, addr_offset
 
 void add_mr(uint32_t mem_src, REGISTER reg_dst, ADDR_MODE addr_mode, addr_offset_t oft) {
 	switch(addr_mode) {
-		case ADDRTYPE_INDIR_SRC:
+		case ADDRMODE_INDIR_SRC:
 			if(oft.offset_src)
 				registers[reg_dst] += memory[ memory[mem_src]+oft.offset_src ];
 			else
 				registers[reg_dst] += memory[ memory[mem_src] ];
 			break;
-		case ADDRTYPE_INDIR_DST:
+		case ADDRMODE_INDIR_DST:
 			if(oft.offset_dst)
 				registers[ registers[reg_dst]+oft.offset_dst ] += memory[mem_src];
 			else
 				registers[ registers[reg_dst] ] += memory[mem_src];
 			break;
-		case ADDRTYPE_DEFAULT:
+		case ADDRMODE_DEFAULT:
 			registers[reg_dst] += memory[mem_src];
 			break;
 		default:	
+			abort();
 			break;
 	}
 }
 
 void sub_rr(REGISTER reg_src, REGISTER reg_dst, ADDR_MODE addr_mode, addr_offset_t oft) {
 	switch(addr_mode) {
-		case ADDRTYPE_INDIR_SRC:
+		case ADDRMODE_INDIR_SRC:
 			if(oft.offset_src)
 				registers[reg_dst] -= registers[ registers[reg_src]+oft.offset_src ];
 			else
 				registers[reg_dst] -= registers[ registers[reg_src] ];
 			break;	
-		case ADDRTYPE_INDIR_DST:
+		case ADDRMODE_INDIR_DST:
 			if(oft.offset_dst)
 				registers[ registers[reg_dst]+oft.offset_dst ] -= registers[reg_src];
 			else
 				registers[ registers[reg_dst] ] -= registers[reg_src];
 			break;	
-		case ADDRTYPE_DEFAULT:
+		case ADDRMODE_DEFAULT:
 			registers[reg_dst] -= registers[reg_src];
 			break;
 		default:
+			abort();
 			break;
 	}	
 }
 
 void sub_ir(uint32_t imm_val, REGISTER reg_dst, ADDR_MODE addr_mode, addr_offset_t oft) {
 	switch(addr_mode) {
-		case ADDRTYPE_INDIR:
+		case ADDRMODE_INDIR:
 			if(oft.offset)
 				registers[ registers[reg_dst]+oft.offset ] -= imm_val;
 			else
 				registers[ registers[reg_dst] ] -= imm_val;
 			break;
-		case ADDRTYPE_DEFAULT:
+		case ADDRMODE_DEFAULT:
 			registers[reg_dst] -= imm_val;
 			break;
 		default:
+			abort();
 			break;
 	}
 }
 
 void sub_mr(uint32_t mem_src, REGISTER reg_dst, ADDR_MODE addr_mode, addr_offset_t oft) {
 	switch(addr_mode) {
-		case ADDRTYPE_INDIR_SRC:
+		case ADDRMODE_INDIR_SRC:
 			if(oft.offset_src)
 				registers[reg_dst] -= memory[ memory[mem_src]+oft.offset_src ];
 			else
 				registers[reg_dst] -= memory[ memory[mem_src] ];
 			break;
-		case ADDRTYPE_INDIR_DST:
+		case ADDRMODE_INDIR_DST:
 			if(oft.offset_dst)
 				registers[ registers[reg_dst]+oft.offset_dst ] -= memory[mem_src];
 			else
 				registers[ registers[reg_dst] ] -= memory[mem_src];
 			break;
-		case ADDRTYPE_DEFAULT:
+		case ADDRMODE_DEFAULT:
 			registers[reg_dst] -= memory[mem_src];
 			break;
 		default:
+			abort();
 			break;
 	}
 }
 
 void mov_rr(REGISTER reg_src, REGISTER reg_dst, ADDR_MODE addr_mode, addr_offset_t oft) {
 	switch(addr_mode) {
-		case ADDRTYPE_INDIR_SRC:
+		case ADDRMODE_INDIR_SRC:
 			if(oft.offset_src)
 				// registers[ registers[reg_src]+oft.offset_src ] = registers[reg_dst];
 				registers[reg_dst] = registers[ registers[reg_src]+oft.offset_src ];
 			else
 				registers[reg_dst] = registers[ registers[reg_src] ];
 			break;	
-		case ADDRTYPE_INDIR_DST:
+		case ADDRMODE_INDIR_DST:
 			if(oft.offset_dst)
 				// registers[reg_src] = registers[ registers[reg_dst]+oft.offset_dst ];
 				registers[ registers[reg_dst]+oft.offset_dst ] = registers[reg_src];
@@ -483,80 +549,85 @@ void mov_rr(REGISTER reg_src, REGISTER reg_dst, ADDR_MODE addr_mode, addr_offset
 				// registers[reg_src] = registers[ registers[reg_dst] ];
 				registers[ registers[reg_dst] ] = registers[reg_src];
 			break;	
-		case ADDRTYPE_DEFAULT:
+		case ADDRMODE_DEFAULT:
 			registers[reg_dst] = registers[reg_src];
 			break;
 		default:
+			abort();
 			break;
 	}	
 }
 
 void mov_ir(uint32_t imm_val, REGISTER reg_dst, ADDR_MODE addr_mode, addr_offset_t oft) {
 	switch(addr_mode) {
-		case ADDRTYPE_INDIR:
+		case ADDRMODE_INDIR:
 			if(oft.offset)
 				registers[ registers[reg_dst]+oft.offset ] = imm_val;
 			else
 				registers[ registers[reg_dst] ] = imm_val;
 			break;
-		case ADDRTYPE_DEFAULT:
+		case ADDRMODE_DEFAULT:
 			registers[reg_dst] = imm_val;
 			break;
 		default:
+			abort();
 			break;
 	}
 }
 
 void mov_mr(uint32_t mem_src, REGISTER reg_dst, ADDR_MODE addr_mode, addr_offset_t oft) {
 	switch(addr_mode) {
-		case ADDRTYPE_INDIR_SRC:
+		case ADDRMODE_INDIR_SRC:
 			if(oft.offset_src)
 				registers[reg_dst] = memory[ memory[mem_src]+oft.offset_src ];
 			else
 				registers[reg_dst] = memory[ memory[mem_src] ];
 			break;
-		case ADDRTYPE_INDIR_DST:
+		case ADDRMODE_INDIR_DST:
 			if(oft.offset_dst)
 				registers[ registers[reg_dst]+oft.offset_dst ] = memory[mem_src];
 			else
 				registers[ registers[reg_dst] ] = memory[mem_src];
 			break;
-		case ADDRTYPE_DEFAULT:
+		case ADDRMODE_DEFAULT:
 			registers[reg_dst] = memory[mem_src];
 			break;
 		default:	
+			abort();
 			break;
 	}
 }
 
 void peek_r(REGISTER reg_dst, ADDR_MODE addr_mode, addr_offset_t oft) {
 	switch(addr_mode) {
-		case ADDRTYPE_INDIR:	
+		case ADDRMODE_INDIR:	
 			if(oft.offset)
 				registers[ registers[reg_dst]+oft.offset ]  = registers[R_STAK];
 			else
 				registers[ registers[reg_dst] ]  = registers[R_STAK];
 			break;
-		case ADDRTYPE_DEFAULT:
+		case ADDRMODE_DEFAULT:
 			registers[reg_dst] = registers[R_STAK];
 			break;
 		default:
+			abort();
 			break;
 	}
 }
 
 void peek_m(uint32_t mem_dst, ADDR_MODE addr_mode, addr_offset_t oft) {
 	switch(addr_mode) {
-		case ADDRTYPE_INDIR:	
+		case ADDRMODE_INDIR:	
 			if(oft.offset)
 				memory[ memory[mem_dst]+oft.offset ]  = registers[R_STAK];
 			else
 				memory[ memory[mem_dst] ]  = registers[R_STAK];
 			break;
-		case ADDRTYPE_DEFAULT:
+		case ADDRMODE_DEFAULT:
 			memory[mem_dst] = registers[R_STAK];
 			break;
 		default:
+			abort();
 			break;
 	}
 }
@@ -592,20 +663,24 @@ void call(opcode_info_t opcode_info) {
 			call_i(imm, addr_mode, oft);
 			break;
 		default:
+			abort();
 			break;
 	}
 }
 
 void jmp_r(REGISTER reg_src, ADDR_MODE addr_mode, addr_offset_t oft) {
-	// TODO
-	registers[R_INST] = registers[reg_src];
-
 	switch(addr_mode) {
-		case ADDRTYPE_INDIR:	
+		case ADDRMODE_INDIR:	
+			if(oft.offset)
+				registers[ registers[R_INST]+oft.offset ] = registers[reg_src];
+			else
+				registers[ registers[R_INST] ] = registers[reg_src];
 			break;
-		case ADDRTYPE_DEFAULT:
+		case ADDRMODE_DEFAULT:
+			registers[R_INST] = registers[reg_src];
 			break;
 		default:
+			abort();
 			break;
 	}
 
@@ -613,14 +688,21 @@ void jmp_r(REGISTER reg_src, ADDR_MODE addr_mode, addr_offset_t oft) {
 
 void jmp_i(uint32_t imm_val, ADDR_MODE addr_mode, addr_offset_t oft) {
 	// TODO
-	registers[R_INST] = imm_val;
 
 	switch(addr_mode) {
-		case ADDRTYPE_INDIR:	
+		case ADDRMODE_INDIR:	
+			if(oft.offset)
+				// registers[registers[R_INST]+oft.offset ] = imm_val;
+				registers[ registers[R_INST]+oft.offset ] += imm_val;
+			else
+				// registers[ registers[R_INST] ] = imm_val;
+				registers[R_INST] += imm_val;
 			break;
-		case ADDRTYPE_DEFAULT:
+		case ADDRMODE_DEFAULT:
+			registers[R_INST] = imm_val;
 			break;
 		default:
+			abort();
 			break;
 	}
 
@@ -646,6 +728,7 @@ void jmp(opcode_info_t opcode_info) {
 			jmp_i(imm, addr_mode, oft);
 			break;
 		default:
+			abort();
 			break;
 	}
 }
@@ -657,9 +740,11 @@ void ret(opcode_info_t opcode_info) {
 	switch(opcode_info.mode) {
 		case OPC_MODE_NA:
 			oft.offset = 0;
-			pop_r(R_INST, ADDRTYPE_DEFAULT, oft);
+			pop_r(R_INST, ADDRMODE_DEFAULT, oft);
+			registers[R_STAK]--;
 			break;
 		default:
+			abort();
 			break;
 	}
 }
@@ -669,7 +754,7 @@ bool stack_empty() {
 }
 
 bool stack_full() {
-	return (registers[R_STAK] == STACK_SIZE) ? true : false;
+	return (registers[R_STAK] >= STACK_SIZE) ? true : false;
 }
 
 bool stack_ok() {
@@ -678,56 +763,4 @@ bool stack_ok() {
 
 bool memory_full() {
 	return true;
-}
-
-int main(int argc, char** argv) {
-	for(int i = 0; i < REG_NUM; i++) {
-		registers[i] = EMPTY_VALUE;
-	}
-
-	for(int i = 0; i < STACK_SIZE; i++) {
-		stack[i] = EMPTY_VALUE;
-	}
-
-	for(int i = 0; i < MEMORY_SIZE; i++) {
-		memory[i] = EMPTY_VALUE;
-	}
-
-	#if defined(__has_include) && __has_include("asm.h")
-		#warning "[+] Znaleziono zewnętrzny plik z kodem maszyny."
-		#include "asm.h"
-	#else
-		#warning "[!] Nie znaleziono pliku z kodem maszyny."
-		#ifndef __ASM__
-		#define __ASM__
-
-		code_t code[] = {
-			{ OPC_CALL, { OPC_MODE_I, .opcode_args.i={ .imm=START_ADDR } } },
-			{ OPC_MOV, { OPC_MODE_R2R, .opcode_args.r2r={ .reg_src=R_STAK, .reg_dst=R_BASE } } },
-			{ OPC_PUSH, { OPC_MODE_I2R, .opcode_args.i2r={ .imm_val=1, .reg_dst=R_STAK } } },
-			{ OPC_PUSH, { OPC_MODE_I2R, .opcode_args.i2r={ .imm_val=2, .reg_dst=R_STAK } } },
-			{ OPC_PUSH, { OPC_MODE_R, .opcode_args.r={ .reg=R_ACCU } } },
-			{ OPC_POP, { OPC_MODE_R, .opcode_args.r={ .reg=R_ACCU } } },
-			{ OPC_POP, { OPC_MODE_R, .opcode_args.r={ .reg=R_ACCU } } },
-			{ OPC_POP, { OPC_MODE_R, .opcode_args.r={ .reg=R_ACCU } } },
-			{ OPC_POP, { OPC_MODE_R, .opcode_args.r={ .reg=R_ACCU } } },
-			{ OPC_POP, { OPC_MODE_R, .opcode_args.r={ .reg=R_ACCU } } },
-			{ OPC_POP, { OPC_MODE_R, .opcode_args.r={ .reg=R_BASE } } },
-			{ OPC_RET, { OPC_MODE_NA } },
-		};
-
-		#endif
-	#endif
-
-
-	registers[R_INST] = 0;
-	registers[R_STAK] = 0;
-
-	while(registers[R_INST] < ARRLEN(code)) {
-		decode_opcode(code[registers[R_INST]]);
-		print_vm_info();
-		getchar();
-	} 
-
-  return 0;
 }

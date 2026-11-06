@@ -10,7 +10,7 @@
 
 #define REG_NUM 15
 #define EMPTY_VALUE -1
-#define START_ADDR 1
+#define START_ADDR 0
 
 #define ARRLEN(arr) ((sizeof(arr)) / (sizeof(arr[0])))
 
@@ -52,10 +52,10 @@ typedef union addr_offset {
 } addr_offset_t;
 
 typedef enum {
-	ADDRTYPE_DEFAULT,
-	ADDRTYPE_INDIR,
-	ADDRTYPE_INDIR_SRC,
-	ADDRTYPE_INDIR_DST,
+	ADDRMODE_DEFAULT,
+	ADDRMODE_INDIR,
+	ADDRMODE_INDIR_SRC,
+	ADDRMODE_INDIR_DST,
 } ADDR_MODE;
 
 typedef enum {
@@ -170,6 +170,7 @@ extern void jmp_r(REGISTER reg_src, ADDR_MODE addr_mode, addr_offset_t oft);
 extern void jmp_i(uint32_t imm_val, ADDR_MODE addr_mode, addr_offset_t oft);
 extern void jmp(opcode_info_t opcode_info);
 
+extern void ret(opcode_info_t opcode_info);
 extern void nop(opcode_info_t opcode_info);
 
 extern void decode_opcode(code_t loc);
