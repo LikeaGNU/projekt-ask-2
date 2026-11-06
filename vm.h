@@ -10,7 +10,7 @@
 
 #define REG_NUM 15
 #define EMPTY_VALUE -1
-#define START_ADDR 0
+#define START_ADDR 1
 
 #define ARRLEN(arr) ((sizeof(arr)) / (sizeof(arr[0])))
 
@@ -91,15 +91,20 @@ typedef struct op_mode_mr {
 
 typedef struct op_mode_m {
 	uint32_t mem;
+	addr_offset_t oft;
+	ADDR_MODE addr_mode;
 } opcode_m_t;
 
 typedef struct op_mode_r {
 	REGISTER reg;
 	addr_offset_t oft;
+	ADDR_MODE addr_mode;
 } opcode_r_t;
 
 typedef struct op_mode_i {
 	uint32_t imm;
+	addr_offset_t oft;
+	ADDR_MODE addr_mode;
 } opcode_i_t;
 
 // No args
@@ -134,35 +139,35 @@ extern void mov_ir(uint32_t imm_val, REGISTER reg_dst, ADDR_MODE addr_mode, addr
 extern void mov_mr(uint32_t imm_val, REGISTER reg_dst, ADDR_MODE addr_mode, addr_offset_t oft);
 extern void mov(opcode_info_t opcode_info);
 
-extern void add_rr(REGISTER reg_src, REGISTER reg_dst, addr_offset_t oft);
-extern void add_ir(uint32_t imm_val, REGISTER reg_dst, addr_offset_t oft);
-extern void add_mr(uint32_t imm_val, REGISTER reg_dst, addr_offset_t oft);
+extern void add_rr(REGISTER reg_src, REGISTER reg_dst, ADDR_MODE addr_mode, addr_offset_t oft);
+extern void add_ir(uint32_t imm_val, REGISTER reg_dst, ADDR_MODE addr_mode, addr_offset_t oft);
+extern void add_mr(uint32_t imm_val, REGISTER reg_dst, ADDR_MODE addr_mode, addr_offset_t oft);
 extern void add(opcode_info_t opcode_info);
 
-extern void sub_rr(REGISTER reg_src, REGISTER reg_dst, addr_offset_t oft);
-extern void sub_ir(uint32_t imm_val, REGISTER reg_dst, addr_offset_t oft);
-extern void sub_mr(uint32_t imm_val, REGISTER reg_dst, addr_offset_t oft);
+extern void sub_rr(REGISTER reg_src, REGISTER reg_dst, ADDR_MODE addr_mode, addr_offset_t oft);
+extern void sub_ir(uint32_t imm_val, REGISTER reg_dst, ADDR_MODE addr_mode, addr_offset_t oft);
+extern void sub_mr(uint32_t imm_val, REGISTER reg_dst, ADDR_MODE addr_mode, addr_offset_t oft);
 extern void sub(opcode_info_t opcode_info);
 
-extern void push_r(REGISTER reg);
-extern void push_i(uint32_t imm_val);
-extern void push_m(uint32_t mem_src);
+extern void push_r(REGISTER reg, ADDR_MODE addr_mode, addr_offset_t oft);
+extern void push_i(uint32_t imm_val, ADDR_MODE addr_mode, addr_offset_t oft);
+extern void push_m(uint32_t mem_src, ADDR_MODE addr_mode, addr_offset_t oft);
 extern void push(opcode_info_t opcode_info);
 
-extern void pop_r(REGISTER reg_dst);
-extern void pop_m(uint32_t mem_dst);
+extern void pop_r(REGISTER reg_dst, ADDR_MODE addr_mode, addr_offset_t oft);
+extern void pop_m(uint32_t mem_dst, ADDR_MODE addr_mode, addr_offset_t oft);
 extern void pop(opcode_info_t opcode_info);
 
-extern void peek_r(REGISTER reg_dst);
-extern void peek_m(uint32_t mem_dst);
+extern void peek_r(REGISTER reg_dst, ADDR_MODE addr_mode, addr_offset_t oft);
+extern void peek_m(uint32_t mem_dst, ADDR_MODE addr_mode, addr_offset_t oft);
 extern void peek(opcode_info_t opcode_info);
 
-extern void call_r(REGISTER reg_src);
-extern void call_i(uint32_t imm_val);
+extern void call_r(REGISTER reg_src, ADDR_MODE addr_mode, addr_offset_t oft);
+extern void call_i(uint32_t imm_val, ADDR_MODE addr_mode, addr_offset_t oft);
 extern void call(opcode_info_t opcode_info);
 
-extern void jmp_r(REGISTER reg_src);
-extern void jmp_i(uint32_t imm_val);
+extern void jmp_r(REGISTER reg_src, ADDR_MODE addr_mode, addr_offset_t oft);
+extern void jmp_i(uint32_t imm_val, ADDR_MODE addr_mode, addr_offset_t oft);
 extern void jmp(opcode_info_t opcode_info);
 
 extern void nop(opcode_info_t opcode_info);
