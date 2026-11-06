@@ -52,6 +52,13 @@ typedef union addr_offset {
 } addr_offset_t;
 
 typedef enum {
+	ADDRTYPE_DEFAULT,
+	ADDRTYPE_INDIR,
+	ADDRTYPE_INDIR_SRC,
+	ADDRTYPE_INDIR_DST,
+} ADDR_MODE;
+
+typedef enum {
 	OPC_MODE_R2R, /* REGISTER-REGISTER */
 	OPC_MODE_I2R, /* IMMEDIATE-REGISTER */
 	OPC_MODE_M2R, /* MEMORY-REGISTER */
@@ -65,18 +72,21 @@ typedef struct op_mode_rr {
 	REGISTER reg_src;
 	REGISTER reg_dst;
 	addr_offset_t oft;
+	ADDR_MODE addr_mode;
 } opcode_r2r_t;
 
 typedef struct op_mode_ir {
 	uint32_t imm_val;
 	REGISTER reg_dst;
 	addr_offset_t oft;
+	ADDR_MODE addr_mode;
 } opcode_i2r_t;
 
 typedef struct op_mode_mr {
 	uint32_t mem_src;
 	REGISTER reg_dst;
 	addr_offset_t oft;
+	ADDR_MODE addr_mode;
 } opcode_m2r_t;
 
 typedef struct op_mode_m {
@@ -119,9 +129,9 @@ typedef uint32_t stack_t;
 typedef uint32_t reg_t;
 typedef uint32_t mem_t;
 
-extern void mov_rr(REGISTER reg_src, REGISTER reg_dst, addr_offset_t oft);
-extern void mov_ir(uint32_t imm_val, REGISTER reg_dst, addr_offset_t oft);
-extern void mov_mr(uint32_t imm_val, REGISTER reg_dst, addr_offset_t oft);
+extern void mov_rr(REGISTER reg_src, REGISTER reg_dst, ADDR_MODE addr_mode, addr_offset_t oft);
+extern void mov_ir(uint32_t imm_val, REGISTER reg_dst, ADDR_MODE addr_mode, addr_offset_t oft);
+extern void mov_mr(uint32_t imm_val, REGISTER reg_dst, ADDR_MODE addr_mode, addr_offset_t oft);
 extern void mov(opcode_info_t opcode_info);
 
 extern void add_rr(REGISTER reg_src, REGISTER reg_dst, addr_offset_t oft);

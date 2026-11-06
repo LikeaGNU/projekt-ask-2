@@ -205,6 +205,7 @@ void mov(opcode_info_t opcode_info) {
 	REGISTER reg_dst;
 	uint32_t imm_val;
 	uint32_t mem_src;
+	ADDR_MODE addr_mode;
 	addr_offset_t oft;
 
 	switch(opcode_info.mode) {
@@ -212,19 +213,22 @@ void mov(opcode_info_t opcode_info) {
 			reg_src = opcode_info.opcode_args.r2r.reg_src;
 			reg_dst = opcode_info.opcode_args.r2r.reg_dst;
 			oft = opcode_info.opcode_args.r2r.oft;
-			mov_rr(reg_src, reg_dst, oft);
+			addr_mode = opcode_info.opcode_args.r2r.addr_mode;
+			mov_rr(reg_src, reg_dst, addr_mode, oft);
 			break;
 		case OPC_MODE_I2R:
 			imm_val = opcode_info.opcode_args.i2r.imm_val;
 			reg_dst = opcode_info.opcode_args.i2r.reg_dst;
 			oft = opcode_info.opcode_args.i2r.oft;
-			mov_ir(imm_val, reg_dst, oft);
+			addr_mode = opcode_info.opcode_args.r2r.addr_mode;
+			mov_ir(imm_val, reg_dst, addr_mode, oft);
 			break;
 		case OPC_MODE_M2R:
 			mem_src = opcode_info.opcode_args.m2r.mem_src;
 			reg_dst = opcode_info.opcode_args.m2r.reg_dst;
 			oft = opcode_info.opcode_args.m2r.oft;
-			mov_mr(mem_src, reg_dst, oft);
+			addr_mode = opcode_info.opcode_args.r2r.addr_mode;
+			mov_mr(mem_src, reg_dst, addr_mode, oft);
 			break;
 		default:
 			break;
@@ -340,16 +344,67 @@ void sub_mr(uint32_t mem_src, REGISTER reg_dst, addr_offset_t oft) {
 	registers[reg_dst] -= memory[mem_src];
 }
 
-void mov_rr(REGISTER reg_src, REGISTER reg_dst, addr_offset_t oft) {
-	registers[reg_src] = registers[reg_dst];
+void mov_rr(REGISTER reg_src, REGISTER reg_dst, ADDR_MODE addr_mode, addr_offset_t oft) {
+	switch(addr_mode) {
+		case ADDRTYPE_INDIR_SRC:
+			if(oft.offset_src)
+				// registers[ registers[reg_src]+oft.offset_src ] = registers[reg_dst];
+				registers[reg_dst] = registers[ registers[reg_src]+oft.offset_src ];
+			else
+				registers[reg_dst] = registers[ registers[reg_src] ];
+			break;	
+		case ADDRTYPE_INDIR_DST:
+			if(oft.offset_dst)
+				// registers[reg_src] = registers[ registers[reg_dst]+oft.offset_dst ];
+				registers[ registers[reg_dst]+oft.offset_dst ] = registers[reg_src];
+			else
+				// registers[reg_src] = registers[ registers[reg_dst] ];
+				registers[ registers[reg_dst] ] = registers[reg_src];
+			break;	
+		case ADDRTYPE_DEFAULT:
+			registers[reg_dst] = registers[reg_src];
+			break;
+		default:
+			break;
+	}	
 }
 
-void mov_ir(uint32_t imm_val, REGISTER reg_dst, addr_offset_t oft) {
-	registers[reg_dst] = imm_val;
+void mov_ir(uint32_t imm_val, REGISTER reg_dst, ADDR_MODE addr_mode, addr_offset_t oft) {
+	switch(addr_mode) {
+		case ADDRTYPE_INDIR:
+			if(oft.offset)
+				registers[ registers[reg_dst]+oft.offset ] = imm_val;
+			else
+				registers[ registers[reg_dst] ] = imm_val;
+			break;
+		case ADDRTYPE_DEFAULT:
+			registers[reg_dst] = imm_val;
+			break;
+		default:
+			break;
+	}
 }
 
-void mov_mr(uint32_t mem_src, REGISTER reg_dst, addr_offset_t oft) {
-	registers[reg_dst] = memory[mem_src];
+void mov_mr(uint32_t mem_src, REGISTER reg_dst, ADDR_MODE addr_mode, addr_offset_t oft) {
+	switch(addr_mode) {
+		case ADDRTYPE_INDIR_SRC:
+			if(oft.offset_src)
+				registers[reg_dst] = memory[ memory[mem_src]+oft.offset_src ];
+			else
+				registers[reg_dst] = memory[ memory[mem_src] ];
+			break;
+		case ADDRTYPE_INDIR_DST:
+			if(oft.offset_dst)
+				registers[ registers[reg_dst]+oft.offset_dst ] = memory[mem_src];
+			else
+				registers[ registers[reg_dst] ] = memory[mem_src];
+			break;
+		case ADDRTYPE_DEFAULT:
+			registers[reg_dst] = memory[mem_src];
+			break;
+		default:	
+			break;
+	}
 }
 
 void peek_r(REGISTER reg_dst) {
