@@ -88,7 +88,7 @@ void decode_opcode(code_t loc) {
 
 	switch(loc.opcode) {
 		case OPC_NOP:
-			nop();
+			nop(opcode_info);
 			break;
 		case OPC_PUSH:
 			push(opcode_info);
@@ -143,22 +143,26 @@ void add(opcode_info_t opcode_info) {
 	REGISTER reg_dst;
 	uint32_t imm_val;
 	uint32_t mem_src;
+	addr_offset_t oft;
 
 	switch(opcode_info.mode) {
 		case OPC_MODE_R2R:
 			reg_src = opcode_info.opcode_args.r2r.reg_src;
 			reg_dst = opcode_info.opcode_args.r2r.reg_dst;
-			add_rr(reg_src, reg_dst);
+			oft = opcode_info.opcode_args.r2r.oft;
+			add_rr(reg_src, reg_dst, oft);
 			break;
 		case OPC_MODE_I2R:
 			imm_val = opcode_info.opcode_args.i2r.imm_val;
 			reg_dst = opcode_info.opcode_args.i2r.reg_dst;
-			add_ir(imm_val, reg_dst);
+			oft = opcode_info.opcode_args.i2r.oft;
+			add_ir(imm_val, reg_dst, oft);
 			break;
 		case OPC_MODE_M2R:
 			mem_src = opcode_info.opcode_args.m2r.mem_src;
 			reg_dst = opcode_info.opcode_args.m2r.reg_dst;
-			add_mr(mem_src, reg_dst);
+			oft = opcode_info.opcode_args.m2r.oft;
+			add_mr(mem_src, reg_dst, oft);
 			break;
 		default:
 			break;
@@ -170,22 +174,26 @@ void sub(opcode_info_t opcode_info) {
 	REGISTER reg_dst;
 	uint32_t imm_val;
 	uint32_t mem_src;
+	addr_offset_t oft;
 
 	switch(opcode_info.mode) {
 		case OPC_MODE_R2R:
 			reg_src = opcode_info.opcode_args.r2r.reg_src;
 			reg_dst = opcode_info.opcode_args.r2r.reg_dst;
-			sub_rr(reg_src, reg_dst);
+			oft = opcode_info.opcode_args.r2r.oft;
+			sub_rr(reg_src, reg_dst, oft);
 			break;
 		case OPC_MODE_I2R:
 			imm_val = opcode_info.opcode_args.i2r.imm_val;
 			reg_dst = opcode_info.opcode_args.i2r.reg_dst;
-			sub_ir(imm_val, reg_dst);
+			oft = opcode_info.opcode_args.i2r.oft;
+			sub_ir(imm_val, reg_dst, oft);
 			break;
 		case OPC_MODE_M2R:
 			mem_src = opcode_info.opcode_args.m2r.mem_src;
 			reg_dst = opcode_info.opcode_args.m2r.reg_dst;
-			sub_mr(mem_src, reg_dst);
+			oft = opcode_info.opcode_args.m2r.oft;
+			sub_mr(mem_src, reg_dst, oft);
 			break;
 		default:
 			break;
@@ -197,22 +205,26 @@ void mov(opcode_info_t opcode_info) {
 	REGISTER reg_dst;
 	uint32_t imm_val;
 	uint32_t mem_src;
+	addr_offset_t oft;
 
 	switch(opcode_info.mode) {
 		case OPC_MODE_R2R:
 			reg_src = opcode_info.opcode_args.r2r.reg_src;
 			reg_dst = opcode_info.opcode_args.r2r.reg_dst;
-			mov_rr(reg_src, reg_dst);
+			oft = opcode_info.opcode_args.r2r.oft;
+			mov_rr(reg_src, reg_dst, oft);
 			break;
 		case OPC_MODE_I2R:
 			imm_val = opcode_info.opcode_args.i2r.imm_val;
 			reg_dst = opcode_info.opcode_args.i2r.reg_dst;
-			mov_ir(imm_val, reg_dst);
+			oft = opcode_info.opcode_args.i2r.oft;
+			mov_ir(imm_val, reg_dst, oft);
 			break;
 		case OPC_MODE_M2R:
 			mem_src = opcode_info.opcode_args.m2r.mem_src;
 			reg_dst = opcode_info.opcode_args.m2r.reg_dst;
-			mov_mr(mem_src, reg_dst);
+			oft = opcode_info.opcode_args.m2r.oft;
+			mov_mr(mem_src, reg_dst, oft);
 			break;
 		default:
 			break;
@@ -304,39 +316,39 @@ void nop(opcode_info_t opcode_info) {
 	}
 }
 
-void add_rr(REGISTER reg_src, REGISTER reg_dst) {
+void add_rr(REGISTER reg_src, REGISTER reg_dst, addr_offset_t oft) {
 	registers[reg_dst] += registers[reg_src];
 }
 
-void add_ir(uint32_t imm_val, REGISTER reg_dst) {
+void add_ir(uint32_t imm_val, REGISTER reg_dst, addr_offset_t oft) {
 	registers[reg_dst] += imm_val;
 }
 
-void add_mr(uint32_t mem_src, REGISTER reg_dst) {
+void add_mr(uint32_t mem_src, REGISTER reg_dst, addr_offset_t oft) {
 	registers[reg_dst] += memory[mem_src];
 }
 
-void sub_rr(REGISTER reg_src, REGISTER reg_dst) {
+void sub_rr(REGISTER reg_src, REGISTER reg_dst, addr_offset_t oft) {
 	registers[reg_dst] -= registers[reg_src];
 }
 
-void sub_ir(uint32_t imm_val, REGISTER reg_dst) {
+void sub_ir(uint32_t imm_val, REGISTER reg_dst, addr_offset_t oft) {
 	registers[reg_dst] -= imm_val;
 }
 
-void sub_mr(uint32_t mem_src, REGISTER reg_dst) {
+void sub_mr(uint32_t mem_src, REGISTER reg_dst, addr_offset_t oft) {
 	registers[reg_dst] -= memory[mem_src];
 }
 
-void mov_rr(REGISTER reg_src, REGISTER reg_dst) {
+void mov_rr(REGISTER reg_src, REGISTER reg_dst, addr_offset_t oft) {
 	registers[reg_src] = registers[reg_dst];
 }
 
-void mov_ir(uint32_t imm_val, REGISTER reg_dst) {
+void mov_ir(uint32_t imm_val, REGISTER reg_dst, addr_offset_t oft) {
 	registers[reg_dst] = imm_val;
 }
 
-void mov_mr(uint32_t mem_src, REGISTER reg_dst) {
+void mov_mr(uint32_t mem_src, REGISTER reg_dst, addr_offset_t oft) {
 	registers[reg_dst] = memory[mem_src];
 }
 
@@ -464,6 +476,7 @@ int main(int argc, char** argv) {
 	for(int loc = 0; loc < ARRLEN(code); loc++) {
 		decode_opcode(code[loc]);
 		print_vm_info();
+		getchar();
 	}
 
   return 0;

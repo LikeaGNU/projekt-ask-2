@@ -13,3 +13,8 @@ $(TARGET): $(OBJS)
 
 %.o: %.c $(DEPS)
 	$(CC) $(CFLAGS) -c $< -o $@
+
+.PHONY: clean
+
+clean: 
+	-rm -f *.o $(TARGET)

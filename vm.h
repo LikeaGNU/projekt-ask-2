@@ -45,6 +45,12 @@ typedef enum {
 	OPC_RET,
 } OPCODE;
 
+typedef union addr_offset {
+	uint32_t offset_src;	
+	uint32_t offset_dst;	
+	uint32_t offset;
+} addr_offset_t;
+
 typedef enum {
 	OPC_MODE_R2R, /* REGISTER-REGISTER */
 	OPC_MODE_I2R, /* IMMEDIATE-REGISTER */
@@ -58,16 +64,19 @@ typedef enum {
 typedef struct op_mode_rr {
 	REGISTER reg_src;
 	REGISTER reg_dst;
+	addr_offset_t oft;
 } opcode_r2r_t;
 
 typedef struct op_mode_ir {
 	uint32_t imm_val;
 	REGISTER reg_dst;
+	addr_offset_t oft;
 } opcode_i2r_t;
 
 typedef struct op_mode_mr {
 	uint32_t mem_src;
 	REGISTER reg_dst;
+	addr_offset_t oft;
 } opcode_m2r_t;
 
 typedef struct op_mode_m {
@@ -76,6 +85,7 @@ typedef struct op_mode_m {
 
 typedef struct op_mode_r {
 	REGISTER reg;
+	addr_offset_t oft;
 } opcode_r_t;
 
 typedef struct op_mode_i {
@@ -109,19 +119,19 @@ typedef uint32_t stack_t;
 typedef uint32_t reg_t;
 typedef uint32_t mem_t;
 
-extern void mov_rr(REGISTER reg_src, REGISTER reg_dst);
-extern void mov_ir(uint32_t imm_val, REGISTER reg_dst);
-extern void mov_mr(uint32_t imm_val, REGISTER reg_dst);
+extern void mov_rr(REGISTER reg_src, REGISTER reg_dst, addr_offset_t oft);
+extern void mov_ir(uint32_t imm_val, REGISTER reg_dst, addr_offset_t oft);
+extern void mov_mr(uint32_t imm_val, REGISTER reg_dst, addr_offset_t oft);
 extern void mov(opcode_info_t opcode_info);
 
-extern void add_rr(REGISTER reg_src, REGISTER reg_dst);
-extern void add_ir(uint32_t imm_val, REGISTER reg_dst);
-extern void add_mr(uint32_t imm_val, REGISTER reg_dst);
+extern void add_rr(REGISTER reg_src, REGISTER reg_dst, addr_offset_t oft);
+extern void add_ir(uint32_t imm_val, REGISTER reg_dst, addr_offset_t oft);
+extern void add_mr(uint32_t imm_val, REGISTER reg_dst, addr_offset_t oft);
 extern void add(opcode_info_t opcode_info);
 
-extern void sub_rr(REGISTER reg_src, REGISTER reg_dst);
-extern void sub_ir(uint32_t imm_val, REGISTER reg_dst);
-extern void sub_mr(uint32_t imm_val, REGISTER reg_dst);
+extern void sub_rr(REGISTER reg_src, REGISTER reg_dst, addr_offset_t oft);
+extern void sub_ir(uint32_t imm_val, REGISTER reg_dst, addr_offset_t oft);
+extern void sub_mr(uint32_t imm_val, REGISTER reg_dst, addr_offset_t oft);
 extern void sub(opcode_info_t opcode_info);
 
 extern void push_r(REGISTER reg);
@@ -145,7 +155,7 @@ extern void jmp_r(REGISTER reg_src);
 extern void jmp_i(uint32_t imm_val);
 extern void jmp(opcode_info_t opcode_info);
 
-extern void nop();
+extern void nop(opcode_info_t opcode_info);
 
 extern void decode_opcode(code_t loc);
 
